@@ -18,16 +18,21 @@ export default async function handler(req, res) {
     }
 
     const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: { persistSession: false, autoRefreshToken: false }
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${token}` } }
     });
     const { data: userData, error: authError } = await supabase.auth.getUser(token);
     if (authError || !userData?.user) {
       return res.status(401).json({ error: 'Your admin session is invalid. Please sign in again.' });
     }
 
-    const { data: isAdmin, error: adminCheckError } = await supabase.rpc('is_admin');
-    if (adminCheckError || isAdmin !== true) {
-      return res.status(403).json({ error: 'Admin permission required. Please sign out and sign in again with the store admin account.' });
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', userData.user.id)
+      .maybeSingle();
+    if (profileError || profile?.role !== 'admin') {
+      return res.status(403).json({ error: 'Admin permission required. The signed-in account does not have admin access.' });
     }
 
     const { image, name, mimeType } = req.body || {};
