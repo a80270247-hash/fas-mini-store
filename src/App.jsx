@@ -29,7 +29,9 @@ function ProductCard({p, add}) {
 
 function Store({products, add, search, setSearch}) {
   const shown=products.filter(p=>(p.name+' '+(p.category||'')).toLowerCase().includes(search.toLowerCase()));
+  const categories=[...new Set(products.map(p=>p.category).filter(Boolean))];
   return <><section className="hero wrap"><div className="hero-copy"><span className="eyebrow">WELCOME TO FAS MINI STORE</span><h1>প্রতিদিনের পছন্দ,<br/><em>এখন এক জায়গায়।</em></h1><p>আপনার পছন্দের পণ্য অর্ডার করুন সহজেই। নির্ভরযোগ্য সার্ভিস, সহজ পেমেন্ট এবং দেশজুড়ে ডেলিভারি।</p><a className="primary-btn" href="#products">শপিং শুরু করুন <ChevronRight size={18}/></a></div><div className="hero-art"><div className="hero-circle"><ShoppingBag size={92} strokeWidth={1}/><span>FAS<br/>MINI STORE</span></div><div className="float-tag">YOUR DAILY FINDS</div></div></section>
+  <section className="category-strip wrap"><div className="category-intro"><span className="eyebrow">SHOP BY CATEGORY</span><b>আপনার পছন্দের বিভাগ</b></div><div className="category-pills">{categories.length?categories.map(c=><a key={c} href="#products">{c==='Men'?'পুরুষদের পোশাক':c==='Women'?'নারীদের পোশাক':c==='Kids'?'শিশুদের পোশাক':c}</a>):<a href="#products">সব পণ্য</a>}</div></section>
   <section className="benefits wrap"><div><Truck/><span><b>দেশজুড়ে ডেলিভারি</b><small>সুবিধাজনক ডেলিভারি</small></span></div><div><CreditCard/><span><b>সহজ পেমেন্ট</b><small>COD ও bKash</small></span></div><div><ShieldCheck/><span><b>নিরাপদ অর্ডার</b><small>সহজ অর্ডার প্রক্রিয়া</small></span></div></section>
   <section className="products wrap" id="products"><div className="section-heading"><div><span className="eyebrow">OUR COLLECTION</span><h2>জনপ্রিয় পণ্য</h2></div><span>{shown.length} টি পণ্য</span></div>{shown.length?<div className="product-grid">{shown.map(p=><ProductCard key={p.id} p={p} add={add}/>)}</div>:<div className="empty">কোনো পণ্য পাওয়া যায়নি।</div>}</section></>;
 }
