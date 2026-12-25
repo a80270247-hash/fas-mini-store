@@ -1,6 +1,6 @@
 const ENDPOINT = process.env.APPWRITE_FUNCTION_API_ENDPOINT || "https://sgp.cloud.appwrite.io/v1";
 const PROJECT = process.env.APPWRITE_FUNCTION_PROJECT_ID || "fas-mini-store";
-const KEY = process.env.APPWRITE_FUNCTION_API_KEY;
+let KEY = process.env.APPWRITE_FUNCTION_API_KEY || "";
 const DB = "fas-store-db";
 const OWNER = "farukmia2709@gmail.com";
 async function api(path,{method="GET",body,queries=[]}={}){if(!KEY)throw new Error("Function API key unavailable");const u=new URL(ENDPOINT+path);for(const q of queries)u.searchParams.append("queries[]",JSON.stringify(q));const h={"X-Appwrite-Project":PROJECT,"X-Appwrite-Key":KEY,"Accept":"application/json"};if(body!==undefined)h["Content-Type"]="application/json";const r=await fetch(u,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||"Appwrite API "+r.status);return d;}
@@ -10,7 +10,7 @@ const create=async(n,data)=>api(table(n),{method:"POST",body:{rowId:crypto.rando
 const update=async(n,id,data)=>api(`${table(n)}/${encodeURIComponent(id)}`,{method:"PATCH",body:{data}});
 const remove=async(n,id)=>api(`${table(n)}/${encodeURIComponent(id)}`,{method:"DELETE"});
 async function owner(req){const s=req.headers?.["x-appwrite-session"]||req.headers?.["X-Appwrite-Session"];if(!s)throw Object.assign(new Error("Owner login required"),{status:401});const r=await fetch(ENDPOINT+"/account",{headers:{"X-Appwrite-Project":PROJECT,"X-Appwrite-Session":s}});if(!r.ok)throw Object.assign(new Error("Invalid session"),{status:401});const u=await r.json();if(u.email!==OWNER)throw Object.assign(new Error("Only the store owner can administer this store"),{status:403});return u;}
-async function dispatch(req,b){const a=b.action||"health";if(a==="health"){const d=await api(table("products"),{queries:[{method:"limit",values:[1]}]});return{ok:true,database:"connected",products:d.total||0};}
+async function dispatch(req,b){KEY=req.headers?.["x-appwrite-key"]||KEY;if(!KEY)throw Object.assign(new Error("Appwrite ephemeral function key missing"),{status:500});const a=b.action||"health";if(a==="health"){const d=await api(table("products"),{queries:[{method:"limit",values:[1]}]});return{ok:true,database:"connected",products:d.total||0};}
 if(a==="catalog"){const items=await list("products",100,[{method:"equal",attribute:"published",values:[true]}]);return{ok:true,items,total:items.length};}
 if(a==="product"){const code=String(b.code||"");if(!/^[A-Za-z0-9_-]{2,64}$/.test(code))throw Object.assign(new Error("Invalid product code"),{status:400});const x=await list("products",1,[{method:"equal",attribute:"product_code",values:[code]},{method:"equal",attribute:"published",values:[true]}]);return{ok:true,item:x[0]||null};}
 const u=await owner(req);
