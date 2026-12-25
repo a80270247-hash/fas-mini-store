@@ -1,35 +1,56 @@
 # FAS Mini Store
 
-Responsive Bengali-first storefront and admin panel starter for FAS Mini Store.
+FAS Mini Store is deployed on the requested three-platform stack only:
 
-## Stack
-- React + Vite
-- Supabase Auth + PostgreSQL + Row Level Security
-- Vercel hosting (GitHub is source control; it is not the secure backend)
+- **GitHub** — source repository and Android APK build workflow.
+- **Appwrite** — Authentication, TablesDB, Storage and the authenticated data/MCP function.
+- **Cloudflare Workers** — public storefront, product landing pages, admin web UI and MCP proxy.
 
-## Run locally
-1. Install Node.js 20 or newer.
-2. Run `npm install`.
-3. Copy `.env.example` to `.env` and set your Supabase project URL and anon key.
-4. Run `npm run dev`.
+## Live endpoints
 
-## Supabase setup
-1. Create a Supabase project.
-2. Open SQL Editor and run `supabase/schema.sql`.
-3. Create an admin user in Authentication.
-4. Insert that user's UUID into `public.profiles` with role `admin` using the SQL comment at the bottom of the schema.
-5. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to the local environment and Vercel project environment variables.
+- Storefront: https://fas-mini-store.fasministore.workers.dev/
+- Owner admin: https://fas-mini-store.fasministore.workers.dev/admin
+- MCP endpoint: https://fas-mini-store.fasministore.workers.dev/mcp
+- Appwrite function: `fas-store-bridge`
+- Appwrite database: `fas-store-db`
 
-## Deployment
-Import this repository into Vercel and deploy the Vite project. Add the two Vite environment variables in Vercel before deployment. The Vercel URL can be used before purchasing a custom domain.
+## Owner access
 
-## Payment notes
-- Cash on Delivery is captured as an order payment method.
-- bKash is currently a manual transaction-ID capture workflow. Add the merchant number and verify transaction IDs from the merchant account before confirming an order.
-- Automated bKash checkout requires approved merchant API credentials and a server-side integration. Do not put merchant secrets in browser code.
+The only owner identity accepted by the server is `farukmia2709@gmail.com`. The Appwrite account has been created without a preset password. The admin page uses Appwrite email OTP sign-in so the owner sets no shared password. Public sign-up is not provided.
 
-## Security and current scope
-- Admin screens require Supabase sign-in; product/order management is protected by database RLS and the admin role.
-- Public order submission is enabled for guest checkout. Add rate limiting, server-side order validation, stock reservation/decrement, order confirmation notifications, and a secure customer order lookup before production launch.
-- Product images currently accept image URLs. A Supabase Storage upload flow can be added after bucket policies are configured.
-- Demo products appear until Supabase is configured and the products table has active records.
+## Appwrite function
+
+Source: `appwrite-functions/fas-store-bridge/src/index.js`
+
+The function checks the owner session before exposing administrative actions. MCP clients use individually issued bearer tokens with explicit read/write scopes. The function exposes product, order and store-settings tools. Keep issued MCP bearer tokens private; they are shown only once.
+
+## Data model
+
+The Appwrite TablesDB database `fas-store-db` contains product, order, settings, payment-review, landing-page and MCP-client tables. Published product rows are readable by storefront visitors; admin operations require the owner session.
+
+Advance-payment claims are manual review only. A transaction ID is not treated as proof of payment.
+
+## Android admin APK
+
+The Android WebView wrapper lives in `android/`. GitHub Actions builds a debug APK on pushes affecting the Android project or workflow.
+
+Open the repository's **Actions** tab and download the artifact named `FAS-Mini-Store-Admin-APK` after a successful run. The app opens the Cloudflare owner-admin page.
+
+## Build locally
+
+Requirements: JDK 17, Android SDK Platform 35, Build Tools 35.0.0 and Gradle 8.9.
+
+```sh
+cd android
+gradle --no-daemon assembleDebug
+```
+
+APK output:
+
+`android/app/build/outputs/apk/debug/app-debug.apk`
+
+## Important limitations
+
+- bKash/advance payments are not automatically verified; the owner must review the transaction details.
+- The Android APK is a WebView admin client, not a native offline storefront.
+- Product image upload and full product editing still need to be completed in the admin interface.
