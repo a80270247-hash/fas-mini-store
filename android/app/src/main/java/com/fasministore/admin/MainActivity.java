@@ -16,6 +16,7 @@ import android.graphics.Color;
 import android.content.Intent;
 import android.net.Uri;
 
+// WebView shell for the Cloudflare-hosted FAS Mini Store owner panel.
 public class MainActivity extends Activity {
     private WebView webView;
     private ProgressBar progress;
